@@ -4,16 +4,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../pages/halaman_login.dart';
 
-class HalamanDashboardPetugas extends StatefulWidget {
+class HalamanDashboardPegawai extends StatefulWidget {
   final String nama;
-  const HalamanDashboardPetugas({super.key, required this.nama});
+  const HalamanDashboardPegawai({super.key, required this.nama, required String email});
 
   @override
-  State<HalamanDashboardPetugas> createState() =>
+  State<HalamanDashboardPegawai> createState() =>
       _HalamanDashboardPetugasState();
 }
 
-class _HalamanDashboardPetugasState extends State<HalamanDashboardPetugas> {
+class _HalamanDashboardPetugasState extends State<HalamanDashboardPegawai> {
   final MobileScannerController kameraController = MobileScannerController();
   bool _sedangMemproses = false;
 

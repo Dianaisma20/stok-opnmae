@@ -8,7 +8,7 @@ import '../pages/halaman_login.dart';
 
 class HalamanDashboardAdmin extends StatelessWidget {
   final String nama;
-  const HalamanDashboardAdmin({super.key, required this.nama});
+  const HalamanDashboardAdmin({super.key, required this.nama, required String email});
 
   @override
   Widget build(BuildContext context) {

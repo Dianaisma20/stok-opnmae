@@ -5,9 +5,9 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../firebase_options.dart';
 import '../pages/halaman_login.dart';
 
-class HalamanDashboardKadin extends StatelessWidget {
+class HalamanDashboardPimpinan extends StatelessWidget {
   final String nama;
-  const HalamanDashboardKadin({super.key, required this.nama});
+  const HalamanDashboardPimpinan({super.key, required this.nama, required String email});
 
   @override
   Widget build(BuildContext context) {
