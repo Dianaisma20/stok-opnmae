@@ -1,24 +1,8 @@
 
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
-import '../firebase_options.dart';
 import '../pages/dashboard_admin.dart';
 import 'dashboard_pegawai.dart';
 import 'dashboard_pimpinan.dart';
-
-import 'dart:convert';
-import 'dart:io';
-
-import 'package:file_picker/file_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
-
-import 'package:excel/excel.dart' as excel_pkg;
-
-import '../pages/halaman_login.dart';
-import '../pages/fitur_laporan.dart';
 import 'helper.dart';
 
 
@@ -74,7 +58,7 @@ class _HalamanLoginState extends State<HalamanLogin> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => HalamanDashboardAdmin(
+            builder: (_) => HalamanAdmin(
               nama: nama,
               email: email,
             ),
@@ -84,7 +68,7 @@ class _HalamanLoginState extends State<HalamanLogin> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => HalamanDashboardPegawai(
+            builder: (_) => HalamanPegawai(
               nama: nama,
               email: email,
             ),
@@ -94,7 +78,7 @@ class _HalamanLoginState extends State<HalamanLogin> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => HalamanDashboardPimpinan(
+            builder: (_) => HalamanPimpinan(
               nama: nama,
               email: email,
             ),

@@ -1,95 +1,150 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
-import '../firebase_options.dart';
-import '../pages/halaman_login.dart';
+import '../pages/fitur_laporan.dart';
+import '../pages/halaman_hasil_inventarisasi.dart';
+import '../pages/helper.dart';
+import '../pages/halaman_audit_trail.dart';
+import '../pages/halaman_berita_acara.dart';
+import '../pages/halaman_persetujuan_penghapusan.dart';
+import '../pages/halaman_persetujuan_inventarisasi.dart';
 
-class HalamanDashboardPimpinan extends StatelessWidget {
+class HalamanPimpinan extends StatelessWidget {
   final String nama;
-  const HalamanDashboardPimpinan({super.key, required this.nama, required String email});
+  final String email;
+
+  const HalamanPimpinan({
+    super.key,
+    required this.nama,
+    required this.email,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Monitoring Kadin"),
-        backgroundColor: Colors.purple,
-        foregroundColor: Colors.white,
+        title: const Text('Dashboard Pimpinan'),
         actions: [
           IconButton(
+            onPressed: () => logout(context),
             icon: const Icon(Icons.logout),
-            onPressed: () {
-              Navigator.pushReplacement(
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Text(
+            'Selamat datang, $nama',
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 5),
+
+          const Text(
+            'Persetujuan dan laporan inventarisasi',
+          ),
+
+          const SizedBox(height: 25),
+
+          kartuMenu(
+            judul: 'Persetujuan Inventarisasi',
+            deskripsi:
+                'Menyetujui atau menolak hasil inventarisasi.',
+            ikon: Icons.fact_check,
+            warna: Colors.orange,
+            aksi: () {
+              Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const HalamanLogin()),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      const HalamanPersetujuanInventarisasi(),
+                ),
+              );
+            },
+          ),
+
+          kartuMenu(
+            judul: 'Persetujuan Penghapusan',
+            deskripsi:
+                'Menyetujui atau menolak usulan penghapusan aset.',
+            ikon: Icons.delete_sweep,
+            warna: Colors.red,
+            aksi: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const HalamanPersetujuanPenghapusan(),
+                ),
+              );
+            },
+          ),
+
+          kartuMenu(
+            judul: 'Berita Acara',
+            deskripsi:
+                'Melihat berita acara yang dibuat otomatis sistem.',
+            ikon: Icons.description,
+            warna: Colors.blue,
+            aksi: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const HalamanBeritaAcara(),
+                ),
+              );
+            },
+          ),
+
+          kartuMenu(
+            judul: 'Hasil dan Selisih',
+            deskripsi:
+                'Melihat hasil pemeriksaan dan selisih inventarisasi.',
+            ikon: Icons.analytics,
+            warna: Colors.green,
+            aksi: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const HalamanHasilInventarisasi(),
+                ),
+              );
+            },
+          ),
+
+          kartuMenu(
+            judul: 'Laporan Resmi',
+            deskripsi:
+                'Rekap aset berdasarkan lokasi, kategori, dan kondisi.',
+            ikon: Icons.assessment,
+            warna: Colors.purple,
+            aksi: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const HalamanLaporan(),
+                ),
+              );
+            },
+          ),
+
+          kartuMenu(
+            judul: 'Audit Trail',
+            deskripsi:
+                'Melihat jejak aktivitas pengguna.',
+            ikon: Icons.history,
+            warna: Colors.indigo,
+            aksi: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const HalamanAuditTrail(),
+                ),
               );
             },
           ),
         ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(25),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Yth. $nama",
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.purple,
-              ),
-            ),
-            const SizedBox(height: 5),
-            const Text("Jabatan: Kepala Dinas Kominfo"),
-            const SizedBox(height: 30),
-            const Card(
-              color: Colors.purple,
-              child: ListTile(
-                leading: Icon(Icons.assessment, color: Colors.white, size: 40),
-                title: Text(
-                  "Status Keberadaan Barang Gudang",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                subtitle: Text(
-                  "Semua data opname terekam realtime di Firestore.",
-                  style: TextStyle(color: Colors.white70),
-                ),
-              ),
-            ),
-            const SizedBox(height: 15),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.inventory_2, color: Colors.purple),
-                title: const Text("Monitoring Stok Barang"),
-                subtitle: const Text("Melihat hasil pemeriksaan stok barang."),
-                trailing: const Icon(Icons.arrow_forward_ios),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Menu monitoring stok")),
-                  );
-                },
-              ),
-            ),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.history, color: Colors.purple),
-                title: const Text("Riwayat Opname"),
-                subtitle: const Text("Melihat riwayat pemeriksaan barang."),
-                trailing: const Icon(Icons.arrow_forward_ios),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Menu riwayat opname")),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

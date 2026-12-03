@@ -1,0 +1,312 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import '../pages/helper.dart';
+
+class HalamanTambahAset extends StatefulWidget {
+  final String pengguna;
+
+  const HalamanTambahAset({
+    super.key,
+    required this.pengguna,
+  });
+
+  @override
+  State<HalamanTambahAset> createState() =>
+      _HalamanTambahAsetState();
+}
+
+class _HalamanTambahAsetState
+    extends State<HalamanTambahAset> {
+  final namaCtrl = TextEditingController();
+  final kategoriCtrl = TextEditingController();
+  final lokasiCtrl = TextEditingController();
+  final merkCtrl = TextEditingController();
+  final tipeCtrl = TextEditingController();
+  final tahunCtrl = TextEditingController();
+  final keteranganCtrl = TextEditingController();
+
+  String kondisi = 'Baik';
+  String kodeAset = '';
+  bool loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    generateKodeAset();
+  }
+
+  Future<void> generateKodeAset() async {
+    try {
+      final snapshot =
+          await db.collection('barang').get();
+
+      int terbesar = 0;
+
+      for (final doc in snapshot.docs) {
+        final kode =
+            doc.data()['kode_aset']?.toString() ?? '';
+
+        final match =
+            RegExp(r'AST-(\d+)').firstMatch(kode);
+
+        if (match != null) {
+          final nomor = int.tryParse(
+                match.group(1) ?? '',
+              ) ??
+              0;
+
+          if (nomor > terbesar) {
+            terbesar = nomor;
+          }
+        }
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        kodeAset =
+            'AST-${(terbesar + 1).toString().padLeft(6, '0')}';
+      });
+    } catch (e) {
+      if (mounted) {
+        pesan(
+          context,
+          'Gagal membuat kode aset: $e',
+        );
+      }
+    }
+  }
+
+  Future<void> simpanAset() async {
+    if (namaCtrl.text.trim().isEmpty ||
+        kategoriCtrl.text.trim().isEmpty ||
+        lokasiCtrl.text.trim().isEmpty) {
+      pesan(
+        context,
+        'Nama, kategori, dan lokasi wajib diisi.',
+      );
+      return;
+    }
+
+    if (kodeAset.isEmpty) {
+      pesan(context, 'Kode aset belum tersedia.');
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      await db.collection('barang').doc(kodeAset).set({
+        'kode_aset': kodeAset,
+        'nama_barang': namaCtrl.text.trim(),
+        'kategori': kategoriCtrl.text.trim(),
+        'lokasi': lokasiCtrl.text.trim(),
+        'merk': merkCtrl.text.trim(),
+        'tipe': tipeCtrl.text.trim(),
+        'tahun_perolehan': tahunCtrl.text.trim(),
+        'kondisi': kondisi,
+        'status_aset': 'aktif',
+        'keterangan': keteranganCtrl.text.trim(),
+        'created_by': widget.pengguna,
+        'created_at': FieldValue.serverTimestamp(),
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+
+      await catatAudit(
+        aksi: 'MENAMBAH ASET',
+        kodeAset: kodeAset,
+        namaAset: namaCtrl.text.trim(),
+        pengguna: widget.pengguna,
+        keterangan: 'Aset baru ditambahkan.',
+      );
+
+      if (!mounted) return;
+
+      pesan(
+        context,
+        'Aset $kodeAset berhasil disimpan.',
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        pesan(context, 'Gagal menyimpan aset: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => loading = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    namaCtrl.dispose();
+    kategoriCtrl.dispose();
+    lokasiCtrl.dispose();
+    merkCtrl.dispose();
+    tipeCtrl.dispose();
+    tahunCtrl.dispose();
+    keteranganCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Tambah Aset'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.blue.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Kode Aset Otomatis',
+                  style: TextStyle(
+                    color: Colors.grey,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  kodeAset.isEmpty
+                      ? 'Membuat kode...'
+                      : kodeAset,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Kode ini menjadi identitas aset di dalam sistem.',
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          TextField(
+            controller: namaCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Nama Aset',
+              prefixIcon: Icon(Icons.inventory_2),
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          TextField(
+            controller: kategoriCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Kategori',
+              prefixIcon: Icon(Icons.category),
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          TextField(
+            controller: lokasiCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Lokasi',
+              prefixIcon: Icon(Icons.location_on),
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          TextField(
+            controller: merkCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Merek',
+              prefixIcon: Icon(Icons.branding_watermark),
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          TextField(
+            controller: tipeCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Tipe / Model',
+              prefixIcon: Icon(Icons.devices),
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          TextField(
+            controller: tahunCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Tahun Perolehan',
+              prefixIcon: Icon(Icons.calendar_today),
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          DropdownButtonFormField<String>(
+            value: kondisi,
+            decoration: const InputDecoration(
+              labelText: 'Kondisi',
+              prefixIcon: Icon(Icons.health_and_safety),
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'Baik',
+                child: Text('Baik'),
+              ),
+              DropdownMenuItem(
+                value: 'Rusak Ringan',
+                child: Text('Rusak Ringan'),
+              ),
+              DropdownMenuItem(
+                value: 'Rusak Berat',
+                child: Text('Rusak Berat'),
+              ),
+            ],
+            onChanged: (value) {
+              setState(() {
+                kondisi = value ?? 'Baik';
+              });
+            },
+          ),
+
+          const SizedBox(height: 15),
+
+          TextField(
+            controller: keteranganCtrl,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Keterangan',
+              prefixIcon: Icon(Icons.notes),
+            ),
+          ),
+
+          const SizedBox(height: 25),
+
+          tombolUtama(
+            teks: loading
+                ? 'Menyimpan...'
+                : 'Simpan Aset',
+            ikon: Icons.save,
+            aksi: loading ? null : simpanAset,
+          ),
+        ],
+      ),
+    );
+  }
+}
