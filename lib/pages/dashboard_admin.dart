@@ -9,15 +9,18 @@ import '../pages/tambah_aset.dart';
 import '../pages/impor_data_excel.dart';
 import '../pages/inventarisasi_admin.dart';
 import '../pages/mutasi_aset.dart';
+import '../pages/tambah_pengguna.dart';
 
 class HalamanAdmin extends StatelessWidget {
   final String nama;
   final String email;
+  final String role;
 
   const HalamanAdmin({
     super.key,
     required this.nama,
     required this.email,
+    this.role = 'admin',
   });
 
   @override
@@ -155,6 +158,24 @@ class HalamanAdmin extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (_) => const HalamanPenghapusanAdmin(),
+                ),
+              );
+            },
+          ),
+
+          kartuMenu(
+            judul: 'Tambah Pengguna',
+            deskripsi: 'Mendaftarkan akun pengguna baru beserta perannya.',
+            ikon: Icons.person_add,
+            warna: Colors.cyan,
+            aksi: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => HalamanTambahPengguna(
+                    pengguna: nama,
+                    peranSaatIni: role,
+                  ),
                 ),
               );
             },
