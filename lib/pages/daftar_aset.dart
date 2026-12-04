@@ -7,12 +7,10 @@ class HalamanDaftarAset extends StatefulWidget {
   const HalamanDaftarAset({super.key});
 
   @override
-  State<HalamanDaftarAset> createState() =>
-      _HalamanDaftarAsetState();
+  State<HalamanDaftarAset> createState() => _HalamanDaftarAsetState();
 }
 
-class _HalamanDaftarAsetState
-    extends State<HalamanDaftarAset> {
+class _HalamanDaftarAsetState extends State<HalamanDaftarAset> {
   String pencarian = '';
 
   @override
@@ -27,8 +25,7 @@ class _HalamanDaftarAsetState
             padding: const EdgeInsets.all(15),
             child: TextField(
               decoration: const InputDecoration(
-                hintText:
-                    'Cari kode, nama, kategori, atau lokasi...',
+                hintText: 'Cari kode, nama, kategori, atau lokasi...',
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (value) {
@@ -38,10 +35,8 @@ class _HalamanDaftarAsetState
               },
             ),
           ),
-
           Expanded(
-            child:
-                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            child: StreamBuilder<QuerySnapshot>(
               stream: db
                   .collection('barang')
                   .orderBy('kode_aset')
@@ -65,7 +60,13 @@ class _HalamanDaftarAsetState
                 final docs = snapshot.data!.docs;
 
                 final hasil = docs.where((doc) {
-                  final data = doc.data();
+                  final data = doc.data() as Map<String, dynamic>;
+
+                  final statusAset =
+                      data['status_aset']?.toString().toLowerCase().trim() ?? '';
+                  if (statusAset == 'dihapus') {
+                    return false;
+                  }
 
                   final teks = [
                     data['kode_aset'],
@@ -90,51 +91,27 @@ class _HalamanDaftarAsetState
                 }
 
                 return ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 15),
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
                   itemCount: hasil.length,
                   itemBuilder: (context, index) {
                     final doc = hasil[index];
-                    final data = doc.data();
+                    final data = doc.data() as Map<String, dynamic>;
 
-                    final kode =
-                        data['kode_aset']?.toString() ?? doc.id;
+                    final kode = data['kode_aset']?.toString() ?? doc.id;
+                    final nama = data['nama_barang']?.toString() ?? '-';
+                    final lokasi = data['lokasi']?.toString() ?? '-';
+                    final kondisi = data['kondisi']?.toString() ?? '-';
 
-                    final nama =
-                        data['nama_barang']?.toString() ?? '-';
-
-                    final lokasi =
-                        data['lokasi']?.toString() ?? '-';
-
-                    final kondisi =
-                        data['kondisi']?.toString() ?? '-';
+                    final kodeSingkat = kode.replaceAll('AST-', '');
+                    final inisial = kodeSingkat.length > 2
+                        ? kodeSingkat.substring(0, 2)
+                        : kodeSingkat;
 
                     return Card(
-                      margin:
-                          const EdgeInsets.only(bottom: 10),
+                      margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         leading: CircleAvatar(
-                          child: Text(
-                            kode
-                                .replaceAll('AST-', '')
-                                .substring(
-                                  0,
-                                  kode
-                                          .replaceAll(
-                                            'AST-',
-                                            '',
-                                          )
-                                          .length >
-                                      2
-                                  ? 2
-                                  : kode
-                                      .replaceAll(
-                                        'AST-',
-                                        '',
-                                      )
-                                      .length,
-                                ),
-                          ),
+                          child: Text(inisial),
                         ),
                         title: Text(
                           nama,
@@ -154,8 +131,7 @@ class _HalamanDaftarAsetState
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  HalamanDetailAset(
+                              builder: (_) => HalamanDetailAset(
                                 kodeAset: kode,
                               ),
                             ),
