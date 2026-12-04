@@ -17,26 +17,24 @@ class HalamanTambahPengguna extends StatefulWidget {
 }
 
 class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
-  // ---------- field ----------
   final _formKey = GlobalKey<FormState>();
   final _namaC = TextEditingController();
   final _emailC = TextEditingController();
   final _passwordC = TextEditingController();
   final _konfirmasiC = TextEditingController();
 
-  String _role = 'petugas';
+  String _role = 'pegawai';
   bool _sembunyikanPassword = true;
   bool _loading = false;
 
-  // Sesuaikan daftar role dengan sistem Anda
-  final List<Map<String, String>> _daftarRole = const [
+  final List _daftarRole = const [
     {'nilai': 'admin', 'label': 'Admin'},
-    {'nilai': 'petugas', 'label': 'Petugas'},
+    {'nilai': 'pegawai', 'label': 'Pegawai'},
+    {'nilai': 'pimpinan', 'label': 'Pimpinan'},
   ];
 
   bool get _isAdmin => widget.peranSaatIni == 'admin';
 
-  // ---------- lifecycle ----------
   @override
   void dispose() {
     _namaC.dispose();
@@ -46,7 +44,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
     super.dispose();
   }
 
-  // ---------- logika ----------
   void _buatPasswordAcak() {
     const karakter =
         'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#\$%';
@@ -56,12 +53,12 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
     setState(() {
       _passwordC.text = pw;
       _konfirmasiC.text = pw;
-      _sembunyikanPassword = false; // tampilkan agar admin bisa mencatat
+      _sembunyikanPassword = false;
     });
   }
 
   Future<void> _simpan() async {
-    if (!_isAdmin) return; // pengaman tambahan
+    if (!_isAdmin) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _loading = true);
@@ -90,7 +87,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
     }
   }
 
-  // ---------- tampilan ----------
   @override
   Widget build(BuildContext context) {
     if (!_isAdmin) {
@@ -120,7 +116,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 16),
-
             TextFormField(
               controller: _namaC,
               textCapitalization: TextCapitalization.words,
@@ -133,7 +128,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
                   (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
             ),
             const SizedBox(height: 16),
-
             TextFormField(
               controller: _emailC,
               keyboardType: TextInputType.emailAddress,
@@ -150,7 +144,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
               },
             ),
             const SizedBox(height: 16),
-
             TextFormField(
               controller: _passwordC,
               obscureText: _sembunyikanPassword,
@@ -173,7 +166,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
               },
             ),
             const SizedBox(height: 16),
-
             TextFormField(
               controller: _konfirmasiC,
               obscureText: _sembunyikanPassword,
@@ -186,7 +178,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
                   ? 'Konfirmasi password tidak sama'
                   : null,
             ),
-
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -196,7 +187,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
               ),
             ),
             const SizedBox(height: 16),
-
             DropdownButtonFormField<String>(
               value: _role,
               decoration: const InputDecoration(
@@ -205,7 +195,7 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
                 border: OutlineInputBorder(),
               ),
               items: _daftarRole
-                  .map((r) => DropdownMenuItem(
+                  .map((r) => DropdownMenuItem<String>(
                         value: r['nilai'],
                         child: Text(r['label']!),
                       ))
@@ -213,7 +203,6 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
               onChanged: (v) => setState(() => _role = v!),
             ),
             const SizedBox(height: 24),
-
             SizedBox(
               height: 48,
               child: ElevatedButton.icon(
@@ -232,5 +221,5 @@ class _HalamanTambahPenggunaState extends State<HalamanTambahPengguna> {
         ),
       ),
     );
-  } // <- menutup build
-} // <- menutup class
+  }
+}

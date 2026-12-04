@@ -174,6 +174,10 @@ class _HalamanInventarisasiPegawaiState
                 child: Text('Baik'),
               ),
               DropdownMenuItem(
+                value: 'Cukup',
+                child: Text('Cukup'),
+              ),
+              DropdownMenuItem(
                 value: 'Rusak Ringan',
                 child: Text('Rusak Ringan'),
               ),

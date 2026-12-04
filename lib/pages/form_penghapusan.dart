@@ -17,18 +17,17 @@ class HalamanFormPenghapusan extends StatefulWidget {
 
 class _HalamanFormPenghapusanState extends State<HalamanFormPenghapusan> {
   final kodeCtrl = TextEditingController();
-  final alasanCtrl = TextEditingController();
 
+  String alasanDipilih = 'Rusak Ringan';
   bool loading = false;
 
   Future<void> ajukan() async {
     final kode = kodeCtrl.text.trim();
-    final alasan = alasanCtrl.text.trim();
 
-    if (kode.isEmpty || alasan.isEmpty) {
+    if (kode.isEmpty) {
       pesan(
         context,
-        'Kode aset dan alasan wajib diisi.',
+        'Kode aset wajib diisi.',
       );
       return;
     }
@@ -53,7 +52,7 @@ class _HalamanFormPenghapusanState extends State<HalamanFormPenghapusan> {
       await db.collection('penghapusan_aset').add({
         'kode_aset': kode,
         'nama_aset': data['nama_barang'] ?? '-',
-        'alasan': alasan,
+        'alasan': alasanDipilih,
         'pengusul': widget.pengguna,
         'status': 'diajukan',
         'created_at': FieldValue.serverTimestamp(),
@@ -61,6 +60,7 @@ class _HalamanFormPenghapusanState extends State<HalamanFormPenghapusan> {
 
       await db.collection('barang').doc(kode).update({
         'status_aset': 'diusulkan dihapus',
+        'kondisi': alasanDipilih,
         'updated_at': FieldValue.serverTimestamp(),
       });
 
@@ -69,18 +69,18 @@ class _HalamanFormPenghapusanState extends State<HalamanFormPenghapusan> {
         kodeAset: kode,
         namaAset: data['nama_barang']?.toString() ?? '-',
         pengguna: widget.pengguna,
-        keterangan: alasan,
+        keterangan: alasanDipilih,
       );
 
       if (!mounted) return;
 
       pesan(
         context,
-        'Usulan penghapusan berhasil dikirim.',
+        'Usulan penghapusan ($alasanDipilih) berhasil dikirim.',
       );
 
       kodeCtrl.clear();
-      alasanCtrl.clear();
+      setState(() => alasanDipilih = 'Rusak Ringan');
     } catch (e) {
       if (mounted) {
         pesan(
@@ -98,7 +98,6 @@ class _HalamanFormPenghapusanState extends State<HalamanFormPenghapusan> {
   @override
   void dispose() {
     kodeCtrl.dispose();
-    alasanCtrl.dispose();
     super.dispose();
   }
 
@@ -119,13 +118,31 @@ class _HalamanFormPenghapusanState extends State<HalamanFormPenghapusan> {
             ),
           ),
           const SizedBox(height: 15),
-          TextField(
-            controller: alasanCtrl,
-            maxLines: 4,
+          DropdownButtonFormField<String>(
+            value: alasanDipilih,
             decoration: const InputDecoration(
               labelText: 'Alasan Penghapusan',
-              prefixIcon: Icon(Icons.notes),
+              prefixIcon: Icon(Icons.warning_amber),
             ),
+            items: const [
+              DropdownMenuItem(
+                value: 'Rusak Ringan',
+                child: Text('Rusak Ringan'),
+              ),
+              DropdownMenuItem(
+                value: 'Rusak Berat',
+                child: Text('Rusak Berat'),
+              ),
+              DropdownMenuItem(
+                value: 'Cukup',
+                child: Text('Cukup'),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => alasanDipilih = value);
+              }
+            },
           ),
           const SizedBox(height: 25),
           tombolUtama(

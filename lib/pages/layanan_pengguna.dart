@@ -1,9 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../pages/helper.dart';
+
 class LayananPengguna {
-  /// Dipanggil oleh halaman Tambah Pengguna.
-  /// Saat ini masih simulasi (belum terhubung ke backend).
-  /// Tim backend cukup mengganti isi fungsi ini dengan
-  /// pemanggilan Cloud Function / API Firebase.
-  /// Lempar Exception jika gagal, agar halaman menampilkan pesan error.
   static Future<void> tambah({
     required String nama,
     required String email,
@@ -11,7 +9,43 @@ class LayananPengguna {
     required String role,
     required String dibuatOleh,
   }) async {
-    // TODO (backend): ganti dengan pemanggilan sungguhan.
-    await Future.delayed(const Duration(seconds: 1));
+    final emailBersih = email.trim().toLowerCase();
+
+    // Cek apakah email sudah terdaftar di koleksi 'users'
+    final cekEmail = await db
+        .collection('users')
+        .where('email', isEqualTo: emailBersih)
+        .limit(1)
+        .get();
+
+    if (cekEmail.docs.isNotEmpty) {
+      throw Exception('Email sudah terdaftar.');
+    }
+
+    // Buat username otomatis dari bagian depan email
+    final usernameOtomatis = emailBersih.contains('@')
+        ? emailBersih.split('@').first
+        : nama.trim().toLowerCase().replaceAll(' ', '');
+
+    // Simpan ke koleksi 'users' sesuai struktur dokumen Firestore
+    await db.collection('users').add({
+      'created_at': FieldValue.serverTimestamp(),
+      'email': emailBersih,
+      'nama': nama.trim(),
+      'password': password,
+      'role': role,
+      'status': 'aktif',
+      'username': usernameOtomatis,
+      'dibuat_oleh': dibuatOleh,
+    });
+
+    // Catat aktivitas penambahan pengguna ke audit_trail
+    await catatAudit(
+      aksi: 'MENAMBAH PENGGUNA',
+      kodeAset: '-',
+      namaAset: '${nama.trim()} ($role)',
+      pengguna: dibuatOleh,
+      keterangan: 'Menambahkan akun $emailBersih dengan peran $role',
+    );
   }
 }
