@@ -13,6 +13,22 @@ class HalamanDaftarAset extends StatefulWidget {
 class _HalamanDaftarAsetState extends State<HalamanDaftarAset> {
   String pencarian = '';
 
+  int _ambilNomorKode(String kode) {
+    final match = RegExp(r'(\d+)$').firstMatch(kode.trim());
+    final digits =
+        match?.group(1) ?? kode.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digits) ?? 999999999;
+  }
+
+  String _duaNomorBelakang(String kode) {
+    final match = RegExp(r'(\d+)$').firstMatch(kode.trim());
+    final digits =
+        match?.group(1) ?? kode.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return '00';
+    final padded = digits.padLeft(2, '0');
+    return padded.substring(padded.length - 2);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -37,10 +53,7 @@ class _HalamanDaftarAsetState extends State<HalamanDaftarAset> {
           ),
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream: db
-                  .collection('barang')
-                  .orderBy('kode_aset')
-                  .snapshots(),
+              stream: db.collection('barang').snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(
@@ -82,6 +95,14 @@ class _HalamanDaftarAsetState extends State<HalamanDaftarAset> {
                   return teks.contains(pencarian);
                 }).toList();
 
+                hasil.sort((a, b) {
+                  final dataA = a.data() as Map<String, dynamic>;
+                  final dataB = b.data() as Map<String, dynamic>;
+                  final kodeA = dataA['kode_aset']?.toString() ?? a.id;
+                  final kodeB = dataB['kode_aset']?.toString() ?? b.id;
+                  return _ambilNomorKode(kodeA).compareTo(_ambilNomorKode(kodeB));
+                });
+
                 if (hasil.isEmpty) {
                   return const Center(
                     child: Text(
@@ -102,16 +123,13 @@ class _HalamanDaftarAsetState extends State<HalamanDaftarAset> {
                     final lokasi = data['lokasi']?.toString() ?? '-';
                     final kondisi = data['kondisi']?.toString() ?? '-';
 
-                    final kodeSingkat = kode.replaceAll('AST-', '');
-                    final inisial = kodeSingkat.length > 2
-                        ? kodeSingkat.substring(0, 2)
-                        : kodeSingkat;
+                    final duaDigitBelakang = _duaNomorBelakang(kode);
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         leading: CircleAvatar(
-                          child: Text(inisial),
+                          child: Text(duaDigitBelakang),
                         ),
                         title: Text(
                           nama,

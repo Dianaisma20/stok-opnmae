@@ -65,7 +65,7 @@ class _HalamanTambahAsetState
 
       setState(() {
         kodeAset =
-            'AST-${(terbesar + 1).toString().padLeft(6, '0')}';
+            'AST-${(terbesar + 1).toString().padLeft(3, '0')}';
       });
     } catch (e) {
       if (mounted) {
