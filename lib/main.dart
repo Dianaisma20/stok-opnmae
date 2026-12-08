@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:web/web.dart' as web;
+import 'platform/web_helper.dart';
 import 'firebase_options.dart';
 import 'pages/dashboard_admin.dart';
 import 'pages/dashboard_pegawai.dart';
@@ -19,12 +19,12 @@ class SesiPengguna {
   static void _tulisCookie(String key, String value) {
     if (!kIsWeb) return;
     final encoded = Uri.encodeComponent(value);
-    web.document.cookie = '$key=$encoded; path=/; max-age=86400; SameSite=Lax';
+    tulisCookieMentah('$key=$encoded; path=/; max-age=86400; SameSite=Lax');
   }
 
   static String? _bacaCookie(String key) {
     if (!kIsWeb) return null;
-    final raw = web.document.cookie;
+    final raw = semuaCookie();
     if (raw.isEmpty) return null;
     for (final part in raw.split(';')) {
       final trimmed = part.trim();
@@ -38,7 +38,7 @@ class SesiPengguna {
 
   static void _hapusCookie(String key) {
     if (!kIsWeb) return;
-    web.document.cookie = '$key=; path=/; max-age=0; SameSite=Lax';
+    tulisCookieMentah('$key=; path=/; max-age=0; SameSite=Lax');
   }
 
   static Future<void> simpan({
@@ -52,9 +52,9 @@ class SesiPengguna {
       'role': role,
     };
     if (kIsWeb) {
-      web.window.localStorage.setItem(_kEmail, email);
-      web.window.localStorage.setItem(_kNama, nama);
-      web.window.localStorage.setItem(_kRole, role);
+      simpanLokal(_kEmail, email);
+      simpanLokal(_kNama, nama);
+      simpanLokal(_kRole, role);
 
       _tulisCookie(_kEmail, email);
       _tulisCookie(_kNama, nama);
@@ -64,9 +64,9 @@ class SesiPengguna {
 
   static Future ambil() async {
     if (kIsWeb) {
-      var email = web.window.localStorage.getItem(_kEmail);
-      var role = web.window.localStorage.getItem(_kRole);
-      var nama = web.window.localStorage.getItem(_kNama);
+      var email = bacaLokal(_kEmail);
+      var role = bacaLokal(_kRole);
+      var nama = bacaLokal(_kNama);
 
       email ??= _bacaCookie(_kEmail);
       role ??= _bacaCookie(_kRole);
@@ -76,10 +76,10 @@ class SesiPengguna {
         return null;
       }
 
-      web.window.localStorage.setItem(_kEmail, email);
-      web.window.localStorage.setItem(_kRole, role);
+      simpanLokal(_kEmail, email);
+      simpanLokal(_kRole, role);
       if (nama != null && nama.isNotEmpty) {
-        web.window.localStorage.setItem(_kNama, nama);
+        simpanLokal(_kNama, nama);
       }
 
       return {
@@ -94,9 +94,9 @@ class SesiPengguna {
   static Future<void> hapus() async {
     _sesiMemori = null;
     if (kIsWeb) {
-      web.window.localStorage.removeItem(_kEmail);
-      web.window.localStorage.removeItem(_kNama);
-      web.window.localStorage.removeItem(_kRole);
+      hapusLokal(_kEmail);
+      hapusLokal(_kNama);
+      hapusLokal(_kRole);
 
       _hapusCookie(_kEmail);
       _hapusCookie(_kNama);

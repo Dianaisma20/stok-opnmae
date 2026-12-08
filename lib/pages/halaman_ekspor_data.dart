@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:io' show File;
-import 'dart:js_interop';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:web/web.dart' as web;
+import '../platform/web_helper.dart';
 import '../pages/fitur_laporan.dart';
 import '../pages/helper.dart';
 import '../pages/halaman_hasil_inventarisasi.dart';
@@ -19,19 +18,7 @@ class HalamanEksporData extends StatelessWidget {
   }
 
   Future<void> _unduhCsvWeb(String csvWithBom, String fileName) async {
-    final bytes = utf8.encode(csvWithBom);
-    final blob = web.Blob(
-      [bytes.toJS].toJS,
-      web.BlobPropertyBag(type: 'text/csv;charset=utf-8;'),
-    );
-    final url = web.URL.createObjectURL(blob);
-    final anchor = web.document.createElement('a') as web.HTMLAnchorElement
-      ..href = url
-      ..download = fileName;
-    web.document.body?.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    web.URL.revokeObjectURL(url);
+    unduhFile(utf8.encode(csvWithBom), fileName, 'text/csv;charset=utf-8;');
   }
 
   Future<void> _bagikanCsvNative(String csvWithBom, String fileName) async {

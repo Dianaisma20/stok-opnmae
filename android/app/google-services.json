@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "773541060798",
+    "project_id": "stok-opname-283b7",
+    "storage_bucket": "stok-opname-283b7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:773541060798:android:bf4c33933e9a607a4ffeef",
+        "android_client_info": {
+          "package_name": "com.example.app_opname_diskominfo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC16Jv3MWYYSYxrJKEnvT2OSpDI-zLkO0I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
