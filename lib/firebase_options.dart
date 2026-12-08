@@ -18,8 +18,8 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyD8fymJp3DaXKGozJhqD_agIKZ3fxBT4',
-    appId: '1:773541060798:web:be1c8fff24cc969b4ffeeef',
+    apiKey: 'AIzaSyD8fymJp3XdaXVKGozJhqD_agIKZ3fxBT4',
+    appId: '1:773541060798:web:be1c8fff24cc969b4ffeef',
     messagingSenderId: '773541060798',
     projectId: 'stok-opname-283b7',
     authDomain: 'stok-opname-283b7.firebaseapp.com',

@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:web/web.dart' as web;
@@ -65,20 +66,16 @@ class _HalamanLoginState extends State<HalamanLogin> {
     setState(() => loading = true);
 
     try {
-      final hasil = await db
-          .collection('users')
-          .where('email', isEqualTo: email)
-          .where('password', isEqualTo: password)
-          .limit(1)
-          .get();
-
-      if (hasil.docs.isEmpty) {
-        if (!mounted) return;
-        pesan(context, 'Email atau password salah.');
-        return;
-      }
-
-      final data = hasil.docs.first.data();
+      final cred = await FirebaseAuth.instance
+    .signInWithEmailAndPassword(email: email, password: password);
+final doc = await db.collection('users').doc(cred.user!.uid).get();
+if (!doc.exists) {
+  await FirebaseAuth.instance.signOut();
+  if (!mounted) return;
+  pesan(context, 'Data pengguna tidak ditemukan.');
+  return;
+}
+final data = doc.data()!;
       final nama = data['nama']?.toString() ?? 'Pengguna';
       final role = data['role']?.toString().toLowerCase().trim() ?? '';
 

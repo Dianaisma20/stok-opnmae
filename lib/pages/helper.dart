@@ -1,7 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../main.dart';
 import '../pages/halaman_login.dart';
-
 final FirebaseFirestore db = FirebaseFirestore.instance;
 
 void pesan(BuildContext context, String isi) {
@@ -14,12 +15,13 @@ void pesan(BuildContext context, String isi) {
 
 }
 
-void logout(BuildContext context) {
+Future<void> logout(BuildContext context) async {
+  await FirebaseAuth.instance.signOut();
+  await SesiPengguna.hapus();
+  if (!context.mounted) return;
   Navigator.pushAndRemoveUntil(
     context,
-    MaterialPageRoute(
-      builder: (_) => const HalamanLogin(),
-    ),
+    MaterialPageRoute(builder: (_) => const HalamanLogin()),
     (route) => false,
   );
 }

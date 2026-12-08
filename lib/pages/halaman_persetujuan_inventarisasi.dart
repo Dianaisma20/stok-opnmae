@@ -211,7 +211,7 @@ class HalamanPersetujuanInventarisasi
                       ),
 
                       if (status ==
-                          'berlangsung') ...[
+                          'ditutup') ...[
                         const SizedBox(
                           height: 15,
                         ),

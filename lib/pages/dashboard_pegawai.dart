@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../pages/halaman_hasil_inventarisasi.dart';
 import '../pages/helper.dart';
@@ -16,6 +17,20 @@ class HalamanPegawai extends StatelessWidget {
     required this.nama,
     required this.email,
   });
+
+  bool _adaSesiTerbuka(List docs) {
+    for (final doc in docs) {
+      final raw = doc.data();
+      if (raw is Map) {
+        final status =
+            (raw['status'] ?? '').toString().toLowerCase().trim();
+        if (status == 'terbuka' || status == 'berlangsung') {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,15 +54,11 @@ class HalamanPegawai extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-
           const SizedBox(height: 5),
-
           const Text(
             'Pengelolaan dan pemeriksaan aset',
           ),
-
           const SizedBox(height: 25),
-
           kartuMenu(
             judul: 'Lihat Data Aset',
             deskripsi:
@@ -63,25 +74,41 @@ class HalamanPegawai extends StatelessWidget {
               );
             },
           ),
+          StreamBuilder<QuerySnapshot>(
+            stream: db.collection('inventarisasi').snapshots(),
+            builder: (context, snapshot) {
+              final sesiTerbuka =
+                  _adaSesiTerbuka(snapshot.data?.docs ?? []);
 
-          kartuMenu(
-            judul: 'Tambah Aset',
-            deskripsi:
-                'Tambah aset baru menggunakan kode aset otomatis.',
-            ikon: Icons.add_box,
-            warna: Colors.green,
-            aksi: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => HalamanTambahAset(
-                    pengguna: nama,
-                  ),
-                ),
+              return kartuMenu(
+                judul: sesiTerbuka
+                    ? 'Tambah Aset'
+                    : 'Tambah Aset (Sesi Belum Dimulai)',
+                deskripsi: sesiTerbuka
+                    ? 'Tambah aset baru menggunakan kode aset otomatis.'
+                    : 'Terkunci karena sesi inventarisasi belum dimulai admin.',
+                ikon: sesiTerbuka ? Icons.add_box : Icons.lock,
+                warna: sesiTerbuka ? Colors.green : Colors.grey,
+                aksi: () {
+                  if (!sesiTerbuka) {
+                    pesan(
+                      context,
+                      'Sesi inventarisasi belum dimulai. Pegawai belum bisa menambah aset.',
+                    );
+                    return;
+                  }
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => HalamanTambahAset(
+                        pengguna: nama,
+                      ),
+                    ),
+                  );
+                },
               );
             },
           ),
-
           kartuMenu(
             judul: 'Inventarisasi',
             deskripsi:
@@ -99,7 +126,6 @@ class HalamanPegawai extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Pindahkan Aset',
             deskripsi:
@@ -117,7 +143,6 @@ class HalamanPegawai extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Usulkan Penghapusan',
             deskripsi:
@@ -135,7 +160,6 @@ class HalamanPegawai extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Riwayat Inventarisasi',
             deskripsi:

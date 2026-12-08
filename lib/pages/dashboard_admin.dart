@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../pages/helper.dart';
 import '../pages/halaman_ekspor_data.dart';
@@ -23,6 +24,20 @@ class HalamanAdmin extends StatelessWidget {
     this.role = 'admin',
   });
 
+  bool _adaSesiTerbuka(List docs) {
+    for (final doc in docs) {
+      final raw = doc.data();
+      if (raw is Map) {
+        final status =
+            (raw['status'] ?? '').toString().toLowerCase().trim();
+        if (status == 'terbuka' || status == 'berlangsung') {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -35,7 +50,6 @@ class HalamanAdmin extends StatelessWidget {
           ),
         ],
       ),
-
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
@@ -46,19 +60,13 @@ class HalamanAdmin extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-
           const SizedBox(height: 5),
-
           const Text(
             'Administrator Sistem Inventaris',
           ),
-
           const SizedBox(height: 20),
-
           const DashboardStatistik(),
-
           const SizedBox(height: 20),
-
           kartuMenu(
             judul: 'Data Aset',
             deskripsi:
@@ -74,25 +82,41 @@ class HalamanAdmin extends StatelessWidget {
               );
             },
           ),
+          StreamBuilder<QuerySnapshot>(
+            stream: db.collection('inventarisasi').snapshots(),
+            builder: (context, snapshot) {
+              final sesiTerbuka =
+                  _adaSesiTerbuka(snapshot.data?.docs ?? []);
 
-          kartuMenu(
-            judul: 'Tambah Aset',
-            deskripsi:
-                'Mendaftarkan aset baru dengan kode aset otomatis.',
-            ikon: Icons.add_box,
-            warna: Colors.green,
-            aksi: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => HalamanTambahAset(
-                    pengguna: nama,
-                  ),
-                ),
+              return kartuMenu(
+                judul: sesiTerbuka
+                    ? 'Tambah Aset'
+                    : 'Tambah Aset (Sesi Belum Dimulai)',
+                deskripsi: sesiTerbuka
+                    ? 'Mendaftarkan aset baru dengan kode aset otomatis.'
+                    : 'Terkunci karena sesi inventarisasi belum dimulai.',
+                ikon: sesiTerbuka ? Icons.add_box : Icons.lock,
+                warna: sesiTerbuka ? Colors.green : Colors.grey,
+                aksi: () {
+                  if (!sesiTerbuka) {
+                    pesan(
+                      context,
+                      'Sesi inventarisasi belum dimulai. Buka sesi terlebih dahulu di menu Inventarisasi.',
+                    );
+                    return;
+                  }
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => HalamanTambahAset(
+                        pengguna: nama,
+                      ),
+                    ),
+                  );
+                },
               );
             },
           ),
-
           kartuMenu(
             judul: 'Impor Data Excel',
             deskripsi:
@@ -110,7 +134,6 @@ class HalamanAdmin extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Inventarisasi',
             deskripsi:
@@ -128,7 +151,6 @@ class HalamanAdmin extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Mutasi Aset',
             deskripsi:
@@ -146,7 +168,6 @@ class HalamanAdmin extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Usulan Penghapusan',
             deskripsi:
@@ -162,7 +183,6 @@ class HalamanAdmin extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Tambah Pengguna',
             deskripsi: 'Mendaftarkan akun pengguna baru beserta perannya.',
@@ -180,7 +200,6 @@ class HalamanAdmin extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Audit Trail',
             deskripsi:
@@ -196,7 +215,6 @@ class HalamanAdmin extends StatelessWidget {
               );
             },
           ),
-
           kartuMenu(
             judul: 'Ekspor Data',
             deskripsi:

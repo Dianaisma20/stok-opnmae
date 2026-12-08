@@ -35,6 +35,25 @@ class _HalamanTambahAsetState
     generateKodeAset();
   }
 
+  bool _adaSesiTerbuka(List docs) {
+    for (final doc in docs) {
+      final raw = doc.data();
+      if (raw is Map) {
+        final status =
+            (raw['status'] ?? '').toString().toLowerCase().trim();
+        if (status == 'terbuka' || status == 'berlangsung') {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  Future<bool> _cekSesiAktifSekali() async {
+    final snap = await db.collection('inventarisasi').get();
+    return _adaSesiTerbuka(snap.docs);
+  }
+
   Future<void> generateKodeAset() async {
     try {
       final snapshot =
@@ -78,6 +97,16 @@ class _HalamanTambahAsetState
   }
 
   Future<void> simpanAset() async {
+    final sesiAktif = await _cekSesiAktifSekali();
+    if (!sesiAktif) {
+      if (!mounted) return;
+      pesan(
+        context,
+        'Sesi inventarisasi belum dimulai. Penambahan aset dikunci.',
+      );
+      return;
+    }
+
     if (namaCtrl.text.trim().isEmpty ||
         kategoriCtrl.text.trim().isEmpty ||
         lokasiCtrl.text.trim().isEmpty) {
@@ -157,155 +186,172 @@ class _HalamanTambahAsetState
       appBar: AppBar(
         title: const Text('Tambah Aset'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          Container(
+      body: StreamBuilder<QuerySnapshot>(
+        stream: db.collection('inventarisasi').snapshots(),
+        builder: (context, snapshot) {
+          final sesiTerbuka =
+              _adaSesiTerbuka(snapshot.data?.docs ?? []);
+          final bisaInput = sesiTerbuka && !loading;
+
+          return ListView(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.blue.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Kode Aset Otomatis',
-                  style: TextStyle(
-                    color: Colors.grey,
-                  ),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: sesiTerbuka
+                      ? Colors.green.withOpacity(0.1)
+                      : Colors.amber.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  kodeAset.isEmpty
-                      ? 'Membuat kode...'
-                      : kodeAset,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue,
-                  ),
+                child: Text(
+                  sesiTerbuka
+                      ? 'Sesi inventarisasi sedang berjalan. Anda dapat menambahkan aset baru.'
+                      : 'Sesi inventarisasi belum dimulai. Pegawai dan admin tidak dapat menambah aset.',
                 ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Kode ini menjadi identitas aset di dalam sistem.',
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          TextField(
-            controller: namaCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Nama Aset',
-              prefixIcon: Icon(Icons.inventory_2),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          TextField(
-            controller: kategoriCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Kategori',
-              prefixIcon: Icon(Icons.category),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          TextField(
-            controller: lokasiCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Lokasi',
-              prefixIcon: Icon(Icons.location_on),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          TextField(
-            controller: merkCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Merek',
-              prefixIcon: Icon(Icons.branding_watermark),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          TextField(
-            controller: tipeCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Tipe / Model',
-              prefixIcon: Icon(Icons.devices),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          TextField(
-            controller: tahunCtrl,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Tahun Perolehan',
-              prefixIcon: Icon(Icons.calendar_today),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          DropdownButtonFormField<String>(
-            value: kondisi,
-            decoration: const InputDecoration(
-              labelText: 'Kondisi',
-              prefixIcon: Icon(Icons.health_and_safety),
-            ),
-            items: const [
-              DropdownMenuItem(
-                value: 'Baik',
-                child: Text('Baik'),
               ),
-              DropdownMenuItem(
-                value: 'Rusak Ringan',
-                child: Text('Rusak Ringan'),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Kode Aset Otomatis',
+                      style: TextStyle(
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      kodeAset.isEmpty
+                          ? 'Membuat kode...'
+                          : kodeAset,
+                      style: const TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'Kode ini menjadi identitas aset di dalam sistem.',
+                    ),
+                  ],
+                ),
               ),
-              DropdownMenuItem(
-                value: 'Rusak Berat',
-                child: Text('Rusak Berat'),
+              const SizedBox(height: 20),
+              TextField(
+                controller: namaCtrl,
+                enabled: bisaInput,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Aset',
+                  prefixIcon: Icon(Icons.inventory_2),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: kategoriCtrl,
+                enabled: bisaInput,
+                decoration: const InputDecoration(
+                  labelText: 'Kategori',
+                  prefixIcon: Icon(Icons.category),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: lokasiCtrl,
+                enabled: bisaInput,
+                decoration: const InputDecoration(
+                  labelText: 'Lokasi',
+                  prefixIcon: Icon(Icons.location_on),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: merkCtrl,
+                enabled: bisaInput,
+                decoration: const InputDecoration(
+                  labelText: 'Merek',
+                  prefixIcon: Icon(Icons.branding_watermark),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: tipeCtrl,
+                enabled: bisaInput,
+                decoration: const InputDecoration(
+                  labelText: 'Tipe / Model',
+                  prefixIcon: Icon(Icons.devices),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: tahunCtrl,
+                enabled: bisaInput,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Tahun Perolehan',
+                  prefixIcon: Icon(Icons.calendar_today),
+                ),
+              ),
+              const SizedBox(height: 15),
+              DropdownButtonFormField<String>(
+                value: kondisi,
+                decoration: const InputDecoration(
+                  labelText: 'Kondisi',
+                  prefixIcon: Icon(Icons.health_and_safety),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'Baik',
+                    child: Text('Baik'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Rusak Ringan',
+                    child: Text('Rusak Ringan'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Rusak Berat',
+                    child: Text('Rusak Berat'),
+                  ),
+                ],
+                onChanged: !bisaInput
+                    ? null
+                    : (value) {
+                        setState(() {
+                          kondisi = value ?? 'Baik';
+                        });
+                      },
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: keteranganCtrl,
+                enabled: bisaInput,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Keterangan',
+                  prefixIcon: Icon(Icons.notes),
+                ),
+              ),
+              const SizedBox(height: 25),
+              tombolUtama(
+                teks: loading
+                    ? 'Menyimpan...'
+                    : sesiTerbuka
+                        ? 'Simpan Aset'
+                        : 'Sesi Belum Dimulai',
+                ikon: sesiTerbuka ? Icons.save : Icons.lock,
+                aksi: !bisaInput ? null : simpanAset,
               ),
             ],
-            onChanged: (value) {
-              setState(() {
-                kondisi = value ?? 'Baik';
-              });
-            },
-          ),
-
-          const SizedBox(height: 15),
-
-          TextField(
-            controller: keteranganCtrl,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Keterangan',
-              prefixIcon: Icon(Icons.notes),
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          tombolUtama(
-            teks: loading
-                ? 'Menyimpan...'
-                : 'Simpan Aset',
-            ikon: Icons.save,
-            aksi: loading ? null : simpanAset,
-          ),
-        ],
+          );
+        },
       ),
     );
   }
