@@ -91,6 +91,7 @@ class _HalamanInventarisasiPegawaiState
         'catatan': catatanCtrl.text.trim(),
         'petugas': widget.pengguna,
         'tanggal': tanggalSekarang(),
+        'status_persetujuan': 'menunggu',
         'created_at': FieldValue.serverTimestamp(),
       });
 
@@ -105,7 +106,7 @@ class _HalamanInventarisasiPegawaiState
       if (!mounted) return;
       pesan(
         context,
-        'Hasil pemeriksaan berhasil disimpan.',
+        'Hasil pemeriksaan dikirim ke Persetujuan Inventarisasi.',
       );
       kodeCtrl.clear();
       lokasiAktualCtrl.clear();
@@ -178,7 +179,7 @@ class _HalamanInventarisasiPegawaiState
                 enabled: sesiTerbuka && !loading,
                 decoration: const InputDecoration(
                   labelText: 'Kode Aset',
-                  hintText: 'Contoh AST-000001',
+                  hintText: 'Contoh AST-001',
                   prefixIcon: Icon(Icons.inventory),
                 ),
               ),

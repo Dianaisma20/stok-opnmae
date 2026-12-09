@@ -78,8 +78,7 @@ class HalamanPersetujuanPenghapusan
           'Persetujuan Penghapusan',
         ),
       ),
-      body: StreamBuilder<
-          QuerySnapshot<Map<String, dynamic>>>(
+      body: StreamBuilder<QuerySnapshot>(
         stream: db
             .collection(
               'penghapusan_aset',
@@ -90,6 +89,15 @@ class HalamanPersetujuanPenghapusan
             )
             .snapshots(),
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Text(
+                'Gagal memuat data: ${snapshot.error}',
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
+
           if (!snapshot.hasData) {
             return const Center(
               child:
@@ -118,7 +126,7 @@ class HalamanPersetujuanPenghapusan
                   docs[index];
 
               final data =
-                  doc.data();
+                  doc.data() as Map<String, dynamic>;
 
               return Card(
                 margin:

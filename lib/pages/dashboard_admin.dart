@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../pages/helper.dart';
 import '../pages/halaman_ekspor_data.dart';
@@ -22,6 +23,20 @@ class HalamanAdmin extends StatelessWidget {
     required this.email,
     this.role = 'admin',
   });
+
+  bool _adaSesiTerbuka(List docs) {
+    for (final doc in docs) {
+      final raw = doc.data();
+      if (raw is Map) {
+        final status =
+            (raw['status'] ?? '').toString().toLowerCase().trim();
+        if (status == 'terbuka' || status == 'berlangsung') {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,38 +90,70 @@ class HalamanAdmin extends StatelessWidget {
             },
           ),
 
-          kartuMenu(
-            judul: 'Tambah Aset',
-            deskripsi:
-                'Mendaftarkan aset baru dengan kode aset otomatis.',
-            ikon: Icons.add_box,
-            warna: Colors.green,
-            aksi: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => HalamanTambahAset(
-                    pengguna: nama,
-                  ),
-                ),
-              );
-            },
-          ),
+          StreamBuilder<QuerySnapshot>(
+            stream: db.collection('inventarisasi').snapshots(),
+            builder: (context, snapshot) {
+              final sesiTerbuka =
+                  _adaSesiTerbuka(snapshot.data?.docs ?? []);
 
-          kartuMenu(
-            judul: 'Impor Data Excel',
-            deskripsi:
-                'Memasukkan banyak data aset dari file CSV/Excel.',
-            ikon: Icons.upload_file,
-            warna: Colors.orange,
-            aksi: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => HalamanImporData(
-                    pengguna: nama,
+              return Column(
+                children: [
+                  kartuMenu(
+                    judul: sesiTerbuka
+                        ? 'Tambah Aset'
+                        : 'Tambah Aset (Sesi Belum Dibuka)',
+                    deskripsi: sesiTerbuka
+                        ? 'Mendaftarkan aset baru dengan kode aset otomatis.'
+                        : 'Terkunci karena sesi inventarisasi belum dibuka.',
+                    ikon: sesiTerbuka ? Icons.add_box : Icons.lock,
+                    warna: sesiTerbuka ? Colors.green : Colors.grey,
+                    aksi: () {
+                      if (!sesiTerbuka) {
+                        pesan(
+                          context,
+                          'Sesi inventarisasi belum dibuka. Buka sesi terlebih dahulu di menu Inventarisasi.',
+                        );
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => HalamanTambahAset(
+                            pengguna: nama,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                ),
+
+                  kartuMenu(
+                    judul: sesiTerbuka
+                        ? 'Impor Data Excel'
+                        : 'Impor Data Excel (Sesi Belum Dibuka)',
+                    deskripsi: sesiTerbuka
+                        ? 'Memasukkan banyak data aset dari file CSV/Excel.'
+                        : 'Terkunci karena sesi inventarisasi belum dibuka.',
+                    ikon: sesiTerbuka ? Icons.upload_file : Icons.lock,
+                    warna: sesiTerbuka ? Colors.orange : Colors.grey,
+                    aksi: () {
+                      if (!sesiTerbuka) {
+                        pesan(
+                          context,
+                          'Sesi inventarisasi belum dibuka. Buka sesi terlebih dahulu di menu Inventarisasi.',
+                        );
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => HalamanImporData(
+                            pengguna: nama,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               );
             },
           ),

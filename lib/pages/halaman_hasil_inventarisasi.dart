@@ -16,15 +16,8 @@ class HalamanHasilInventarisasi
           'Hasil Inventarisasi',
         ),
       ),
-      body: StreamBuilder<
-          QuerySnapshot<Map<String, dynamic>>>(
-        stream: db
-            .collection('temuan_inventarisasi')
-            .orderBy(
-              'created_at',
-              descending: true,
-            )
-            .snapshots(),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: db.collection('temuan_inventarisasi').snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(
@@ -41,13 +34,19 @@ class HalamanHasilInventarisasi
             );
           }
 
-          final docs =
-              snapshot.data!.docs;
+          final docs = snapshot.data!.docs.where((doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            final st = (data['status_persetujuan'] ?? 'disetujui')
+                .toString()
+                .toLowerCase()
+                .trim();
+            return st == 'disetujui';
+          }).toList();
 
           if (docs.isEmpty) {
             return const Center(
               child: Text(
-                'Belum ada hasil inventarisasi.',
+                'Belum ada hasil inventarisasi yang disetujui.',
               ),
             );
           }
@@ -56,8 +55,7 @@ class HalamanHasilInventarisasi
             padding: const EdgeInsets.all(15),
             itemCount: docs.length,
             itemBuilder: (context, index) {
-              final data =
-                  docs[index].data();
+              final data = docs[index].data() as Map<String, dynamic>;
 
               final hasil =
                   data['hasil']?.toString() ??

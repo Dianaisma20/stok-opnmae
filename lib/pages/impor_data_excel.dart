@@ -21,6 +21,25 @@ class _HalamanImporDataState
     extends State<HalamanImporData> {
   bool loading = false;
 
+  bool _adaSesiTerbuka(List docs) {
+    for (final doc in docs) {
+      final raw = doc.data();
+      if (raw is Map) {
+        final status =
+            (raw['status'] ?? '').toString().toLowerCase().trim();
+        if (status == 'terbuka' || status == 'berlangsung') {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  Future<bool> _cekSesiAktifSekali() async {
+    final snap = await db.collection('inventarisasi').get();
+    return _adaSesiTerbuka(snap.docs);
+  }
+
   String _ambilTeksSpan(excel_pkg.TextSpan span) {
     final buffer = StringBuffer();
 
@@ -80,6 +99,16 @@ class _HalamanImporDataState
   }
 
   Future<void> pilihFile() async {
+    final sesiAktif = await _cekSesiAktifSekali();
+    if (!sesiAktif) {
+      if (!mounted) return;
+      pesan(
+        context,
+        'Sesi inventarisasi belum dibuka. Impor data aset dikunci.',
+      );
+      return;
+    }
+
     try {
       final hasil = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -129,6 +158,11 @@ class _HalamanImporDataState
   }
 
   Future<void> prosesExcel(List<int> bytes) async {
+    final sesiAktif = await _cekSesiAktifSekali();
+    if (!sesiAktif) {
+      throw Exception('Sesi inventarisasi belum dibuka.');
+    }
+
     final excel = excel_pkg.Excel.decodeBytes(bytes);
 
     if (excel.tables.isEmpty) {
@@ -259,63 +293,90 @@ class _HalamanImporDataState
       appBar: AppBar(
         title: const Text('Impor Data Aset'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          Container(
+      body: StreamBuilder<QuerySnapshot>(
+        stream: db.collection('inventarisasi').snapshots(),
+        builder: (context, snapshot) {
+          final sesiTerbuka =
+              _adaSesiTerbuka(snapshot.data?.docs ?? []);
+
+          return ListView(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.orange.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.table_view,
-                  color: Colors.orange,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: sesiTerbuka
+                      ? Colors.green.withOpacity(0.1)
+                      : Colors.amber.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-                SizedBox(height: 10),
-                Text(
-                  'Format Excel yang digunakan:',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Text(
+                  sesiTerbuka
+                      ? 'Sesi inventarisasi sedang dibuka. Anda dapat mengimpor data aset.'
+                      : 'Sesi inventarisasi belum dibuka. Siapapun tidak dapat mengimpor/menambah aset.',
                 ),
-                SizedBox(height: 8),
-                Text(
-                  'No | Kode Aset | Register Aset | Nama Aset | '
-                  'Kategori | Merek | Model | Serial Number | '
-                  'Tahun Perolehan | Kondisi | Nomor BAST | '
-                  'Tanggal BAST | Lokasi | Koordinat | Status | Keterangan',
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-                SizedBox(height: 10),
-                Text(
-                  'Pilih file Master Aset (.xlsx). Semua baris data akan '
-                  'dimasukkan ke collection barang di Firestore.',
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.table_view,
+                      color: Colors.orange,
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Format Excel yang digunakan:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'No | Kode Aset | Register Aset | Nama Aset | '
+                      'Kategori | Merek | Model | Serial Number | '
+                      'Tahun Perolehan | Kondisi | Nomor BAST | '
+                      'Tanggal BAST | Lokasi | Koordinat | Status | Keterangan',
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Pilih file Master Aset (.xlsx). Semua baris data akan '
+                      'dimasukkan ke collection barang di Firestore.',
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 25),
-          tombolUtama(
-            teks: loading ? 'Mengimpor Excel...' : 'Pilih File Excel',
-            ikon: Icons.upload_file,
-            aksi: loading ? null : pilihFile,
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Catatan',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Jangan mengubah nama 16 kolom pada baris pertama Excel. '
-            'Isi data pada baris di bawahnya, lalu impor file tersebut.',
-          ),
-        ],
+              ),
+              const SizedBox(height: 25),
+              tombolUtama(
+                teks: loading
+                    ? 'Mengimpor Excel...'
+                    : sesiTerbuka
+                        ? 'Pilih File Excel'
+                        : 'Sesi Belum Dibuka',
+                ikon: sesiTerbuka ? Icons.upload_file : Icons.lock,
+                aksi: (!sesiTerbuka || loading) ? null : pilihFile,
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Catatan',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Jangan mengubah nama 16 kolom pada baris pertama Excel. '
+                'Isi data pada baris di bawahnya, lalu impor file tersebut.',
+              ),
+            ],
+          );
+        },
       ),
     );
   }

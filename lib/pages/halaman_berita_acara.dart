@@ -15,18 +15,22 @@ class HalamanBeritaAcara
         title:
             const Text('Berita Acara'),
       ),
-      body: StreamBuilder<
-          QuerySnapshot<Map<String, dynamic>>>(
+      body: StreamBuilder<QuerySnapshot>(
         stream: db
             .collection(
               'berita_acara',
             )
-            .orderBy(
-              'created_at',
-              descending: true,
-            )
             .snapshots(),
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Text(
+                'Gagal memuat berita acara:\n${snapshot.error}',
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
+
           if (!snapshot.hasData) {
             return const Center(
               child:
@@ -52,7 +56,7 @@ class HalamanBeritaAcara
             itemBuilder:
                 (context, index) {
               final data =
-                  docs[index].data();
+                  docs[index].data() as Map<String, dynamic>;
 
               return Card(
                 child: ListTile(
