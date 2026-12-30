@@ -143,7 +143,7 @@ final data = doc.data()!;
                 ),
                 const SizedBox(height: 15),
                 const Text(
-                  'DISKOMINFO INVENTARIS',
+                  'DISKOMINFO STOKOPNAME',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 24,

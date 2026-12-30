@@ -1,3 +1,4 @@
+import 'stok_opname.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../pages/helper.dart';
@@ -10,7 +11,7 @@ import '../pages/tambah_aset.dart';
 import '../pages/impor_data_excel.dart';
 import '../pages/inventarisasi_admin.dart';
 import '../pages/mutasi_aset.dart';
-import '../pages/tambah_pengguna.dart';
+import '../pages/daftar_pengguna.dart';
 
 class HalamanAdmin extends StatelessWidget {
   final String nama;
@@ -177,6 +178,21 @@ class HalamanAdmin extends StatelessWidget {
           ),
 
           kartuMenu(
+            judul: 'Stok ATK & Konsumsi',
+            deskripsi: 'Stok opname ATK, minuman, dan makanan ringan ruang Kepala Dinas.',
+            ikon: Icons.local_cafe,
+            warna: Colors.brown,
+            aksi: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => HalamanStokOpname(pengguna: nama, bolehKelola: true),
+                ),
+              );
+            },
+          ),
+
+          kartuMenu(
             judul: 'Mutasi Aset',
             deskripsi:
                 'Memindahkan aset dan melihat riwayat perpindahan.',
@@ -211,15 +227,15 @@ class HalamanAdmin extends StatelessWidget {
           ),
 
           kartuMenu(
-            judul: 'Tambah Pengguna',
-            deskripsi: 'Mendaftarkan akun pengguna baru beserta perannya.',
-            ikon: Icons.person_add,
+            judul: 'Daftar Pengguna',
+            deskripsi: 'Melihat daftar pengguna dan menambah akun baru.',
+            ikon: Icons.people,
             warna: Colors.cyan,
             aksi: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => HalamanTambahPengguna(
+                  builder: (_) => HalamanDaftarPengguna(
                     pengguna: nama,
                     peranSaatIni: role,
                   ),

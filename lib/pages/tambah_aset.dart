@@ -24,6 +24,7 @@ class _HalamanTambahAsetState
   final tipeCtrl = TextEditingController();
   final tahunCtrl = TextEditingController();
   final keteranganCtrl = TextEditingController();
+  final jumlahCtrl = TextEditingController(text: '1');
 
   String kondisi = 'Baik';
   String kodeAset = '';
@@ -122,38 +123,65 @@ class _HalamanTambahAsetState
       return;
     }
 
+    final jumlah = int.tryParse(jumlahCtrl.text.trim()) ?? 0;
+    if (jumlah < 1 || jumlah > 100) {
+      pesan(context, 'Jumlah harus antara 1 dan 100.');
+      return;
+    }
+
     setState(() => loading = true);
 
     try {
-      await db.collection('barang').doc(kodeAset).set({
-        'kode_aset': kodeAset,
-        'nama_barang': namaCtrl.text.trim(),
-        'kategori': kategoriCtrl.text.trim(),
-        'lokasi': lokasiCtrl.text.trim(),
-        'merk': merkCtrl.text.trim(),
-        'tipe': tipeCtrl.text.trim(),
-        'tahun_perolehan': tahunCtrl.text.trim(),
-        'kondisi': kondisi,
-        'status_aset': 'aktif',
-        'keterangan': keteranganCtrl.text.trim(),
-        'created_by': widget.pengguna,
-        'created_at': FieldValue.serverTimestamp(),
-        'updated_at': FieldValue.serverTimestamp(),
+      // Ambil nomor terbaru sebelum menyimpan.
+      await generateKodeAset();
+      final awal = int.parse(kodeAset.split('-').last);
+      final daftarKode = [
+        for (var i = 0; i < jumlah; i++)
+          'AST-${(awal + i).toString().padLeft(3, '0')}',
+      ];
+
+      // Semua aset tersimpan sekaligus, dan kode lama tidak tertimpa.
+      await db.runTransaction((trx) async {
+        for (final kode in daftarKode) {
+          final ada = await trx.get(db.collection('barang').doc(kode));
+          if (ada.exists) throw 'Kode $kode sudah dipakai. Coba lagi.';
+        }
+        for (final kode in daftarKode) {
+          trx.set(db.collection('barang').doc(kode), {
+            'kode_aset': kode,
+            'nama_barang': namaCtrl.text.trim(),
+            'kategori': kategoriCtrl.text.trim(),
+            'lokasi': lokasiCtrl.text.trim(),
+            'merk': merkCtrl.text.trim(),
+            'tipe': tipeCtrl.text.trim(),
+            'tahun_perolehan': tahunCtrl.text.trim(),
+            'kondisi': kondisi,
+            'status_aset': 'aktif',
+            'keterangan': keteranganCtrl.text.trim(),
+            'created_by': widget.pengguna,
+            'created_at': FieldValue.serverTimestamp(),
+            'updated_at': FieldValue.serverTimestamp(),
+          });
+        }
       });
+
+      final rentang = jumlah == 1
+          ? daftarKode.first
+          : '${daftarKode.first} s.d. ${daftarKode.last}';
 
       await catatAudit(
         aksi: 'MENAMBAH ASET',
-        kodeAset: kodeAset,
+        kodeAset: rentang,
         namaAset: namaCtrl.text.trim(),
         pengguna: widget.pengguna,
-        keterangan: 'Aset baru ditambahkan.',
+        keterangan: '$jumlah aset baru ditambahkan.',
       );
 
       if (!mounted) return;
 
       pesan(
         context,
-        'Aset $kodeAset berhasil disimpan.',
+        '$jumlah aset ($rentang) berhasil disimpan.',
       );
 
       Navigator.pop(context);
@@ -177,6 +205,7 @@ class _HalamanTambahAsetState
     tipeCtrl.dispose();
     tahunCtrl.dispose();
     keteranganCtrl.dispose();
+    jumlahCtrl.dispose();
     super.dispose();
   }
 
@@ -256,6 +285,18 @@ class _HalamanTambahAsetState
                 decoration: const InputDecoration(
                   labelText: 'Nama Aset',
                   prefixIcon: Icon(Icons.inventory_2),
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              TextField(
+                controller: jumlahCtrl,
+                enabled: bisaInput,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Jumlah',
+                  prefixIcon: Icon(Icons.numbers),
                 ),
               ),
 
