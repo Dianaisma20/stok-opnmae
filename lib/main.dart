@@ -142,7 +142,7 @@ class AplikasiInventaris extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'DISKOMINFO STOKOPNAME',
+      title: 'INVENTARIS STOCK',
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(

@@ -53,6 +53,148 @@ class _HalamanStokOpnameState extends State<HalamanStokOpname> {
     if (mounted) pesan(context, 'Rekap disalin.');
   }
 
+
+  void _lihatRiwayat(String id, String nama) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text('Riwayat Opname: $nama'),
+          content: SizedBox(
+            width: 450,
+            child: StreamBuilder<
+                QuerySnapshot<Map<String, dynamic>>>(
+              stream: db
+                  .collection('stok_mutasi')
+                  .where('barang_id', isEqualTo: id)
+                  .snapshots(),
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Text('Gagal memuat: ${snap.error}');
+                }
+
+                if (!snap.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                }
+
+                final riwayat = snap.data!.docs
+                    .where(
+                      (d) => d.data()['jenis'] == 'Opname',
+                    )
+                    .toList()
+                  ..sort((a, b) {
+                    final wa = a.data()['waktu'];
+                    final wb = b.data()['waktu'];
+
+                    final ta = wa is Timestamp
+                        ? wa.toDate()
+                        : DateTime(2000);
+                    final tb = wb is Timestamp
+                        ? wb.toDate()
+                        : DateTime(2000);
+
+                    return tb.compareTo(ta);
+                  });
+
+                if (riwayat.isEmpty) {
+                  return const Text(
+                    'Belum ada riwayat opname.',
+                  );
+                }
+
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxHeight: 400,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: riwayat.length,
+                    separatorBuilder: (_, _) =>
+                        const Divider(),
+                    itemBuilder: (context, index) {
+                      final d = riwayat[index].data();
+
+                      final waktu = d['waktu'];
+                      final tanggal = waktu is Timestamp
+                          ? waktu.toDate().toLocal()
+                          : null;
+
+                      final selisih = _angka(d['selisih']);
+
+                      return Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tanggal == null
+                                ? 'Tanggal belum tersedia'
+                                : '${tanggal.day.toString().padLeft(2, '0')}/'
+                                  '${tanggal.month.toString().padLeft(2, '0')}/'
+                                  '${tanggal.year}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Stok sebelum: ${_angka(d['stok_sebelum'])}',
+                          ),
+                          Text(
+                            'Stok setelah: ${_angka(d['stok_sesudah'])}',
+                          ),
+                          Text(
+                            'Selisih: ${selisih > 0 ? '+' : ''}$selisih',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: selisih < 0
+                                  ? Colors.red
+                                  : selisih > 0
+                                      ? Colors.green
+                                      : null,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Catatan:',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            '${d['catatan'] ?? ''}'.trim().isEmpty
+                                ? 'Tidak ada catatan.'
+                                : '${d['catatan']}',
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            'Petugas: ${d['petugas'] ?? '-'}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Tutup'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -107,13 +249,36 @@ class _HalamanStokOpnameState extends State<HalamanStokOpname> {
                 Card(
                   child: ListTile(
                     title: Text('${d.data()['nama']}'),
-                    subtitle: Text([
-                      '${d.data()['kategori']}',
-                      if (_menipis(d.data())) 'Stok menipis',
-                      if (_hampirKedaluwarsa(d.data()))
-                        'Kedaluwarsa ${d.data()['kedaluwarsa']}',
-                      'Opname: ${d.data()['opname_terakhir'] ?? 'belum pernah'}',
-                    ].join('\n')),
+                    
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text([
+                            '${d.data()['kategori']}',
+                            if (_menipis(d.data())) 'Stok menipis',
+                            if (_hampirKedaluwarsa(d.data()))
+                              'Kedaluwarsa ${d.data()['kedaluwarsa']}',
+                            'Opname: ${d.data()['opname_terakhir'] ?? 'belum pernah'}',
+                          ].join('\n')),
+                          if (widget.bolehKelola)
+                            TextButton.icon(
+                              onPressed: () => _lihatRiwayat(
+                                d.id,
+                                '${d.data()['nama']}',
+                              ),
+                              icon: const Icon(
+                                Icons.history,
+                                size: 18,
+                              ),
+                              label: const Text('Riwayat Opname'),
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                        ],
+                      ),
+
                     trailing: Text(
                       '${_angka(d.data()['stok'])} ${d.data()['satuan']}',
                       style: TextStyle(
@@ -148,8 +313,8 @@ class _FormBarang extends StatefulWidget {
 
 class _FormBarangState extends State<_FormBarang> {
   final nama = TextEditingController();
-  final satuan = TextEditingController(text: 'pcs');
-  final minimum = TextEditingController(text: '5');
+  final satuan = TextEditingController();
+  final minimum = TextEditingController();
   String kategori = _kategori.first;
   String? galat;
 
