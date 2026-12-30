@@ -1,3 +1,4 @@
+import 'stok_opname.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../pages/helper.dart';
@@ -171,6 +172,21 @@ class HalamanAdmin extends StatelessWidget {
                   builder: (_) => HalamanInventarisasiAdmin(
                     pengguna: nama,
                   ),
+                ),
+              );
+            },
+          ),
+
+          kartuMenu(
+            judul: 'Stok ATK & Konsumsi',
+            deskripsi: 'Stok opname ATK, minuman, dan makanan ringan.',
+            ikon: Icons.local_cafe,
+            warna: Colors.brown,
+            aksi: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => HalamanStokOpname(pengguna: nama, bolehKelola: true),
                 ),
               );
             },
