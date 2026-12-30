@@ -143,7 +143,7 @@ class HalamanPegawai extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => HalamanStokOpname(pengguna: nama),
+                  builder: (_) => HalamanStokOpname(pengguna: nama, bolehKelola: true),
                 ),
               );
             },
